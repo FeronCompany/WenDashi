@@ -16,6 +16,7 @@ NAV = [
     ("monitor", "性能监控", "温度 / 占用 / 建议"),
     ("registry", "注册表体检", "篡改与自启动"),
     ("startup", "启动项", "自启与启动影响"),
+    ("apps", "应用管理", "占用 / 风险 / 卸载"),
     ("settings", "设置", "主题与本地数据"),
 ]
 
@@ -153,6 +154,7 @@ class App(tk.Tk):
         self.status.pack(side="bottom", fill="x", padx=26, pady=(0, 8))
 
     def _build_pages(self):
+        from .pages.apps import AppsPage
         from .pages.cleaner import CleanerPage
         from .pages.monitor import MonitorPage
         from .pages.overview import OverviewPage
@@ -164,7 +166,7 @@ class App(tk.Tk):
         self.container.pack(fill="both", expand=True)
         self.pages = {}
         for cls in (OverviewPage, CleanerPage, MonitorPage, RegistryPage, StartupPage,
-                    SettingsPage):
+                    AppsPage, SettingsPage):
             page = cls(self.container, self)
             self.pages[cls.key] = page
         self.current = None

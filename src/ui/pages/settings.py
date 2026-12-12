@@ -128,7 +128,7 @@ class SettingsPage(Page):
         rows = [
             ("版本", f"文大师 v{APP_VERSION} · 本地离线运行"),
             ("依赖", "Python 3 + psutil + Windows PowerShell"),
-            ("功能", "系统概览 · 磁盘清理 · 性能监控 · 注册表体检"),
+            ("功能", "系统概览 · 磁盘清理 · 性能监控 · 注册表体检 · 启动项 · 应用管理"),
             ("权限", "以管理员身份运行可清理系统目录、修复 HKLM 项"),
         ]
         body = tk.Frame(card.body, bg=T.PANEL)
