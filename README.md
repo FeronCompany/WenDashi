@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/app.png" width="96" alt="文大师图标"></p>
+
 # 文大师 · Windows 系统管家
 
 一款小巧、纯本地运行的 Windows 系统管理工具：查看硬件与系统信息、清理磁盘垃圾、实时监控 CPU / 显卡温度与占用并给出优化建议、体检注册表篡改与恶意自启动，还能统一管理开机启动项。
@@ -16,13 +18,26 @@
 | **注册表体检** | 检查自动启动项、系统服务（含 svchost ServiceDll、未加引号路径）、Winlogon / IFEO / AppInit / AppCertDlls / BootExecute、UAC 与 Defender 策略、任务管理器与 regedit 禁用、文件关联劫持、浏览器主页与强制扩展、BHO、ShellExecuteHooks，以及“此电脑 / 桌面 / 控制面板”中被塞入的第三方入口；对可执行文件做数字签名校验，按高危 / 可疑 / 关注 / 正常分级计分，支持一键修复与导出 txt 报告 |
 | **启动项** | 列出 Run / RunOnce（含 32 位与策略键）与启动文件夹项目，展示影响评级、启动耗时估算、运行中进程的内存 / CPU 实测值、文件大小；支持**取消自启动 / 开启自启动**（可逆） |
 | **应用管理** | 汇总已安装应用（合并 64/32 位与用户级重复项），显示版本、发布者、安装路径；运行中的应用显示实测内存 / CPU / 进程数；按名称关键词、发布者、数字签名、安装位置评估风险，**重点识别以“管家 / 杀毒 / 卫士 / 优化 / 加速”命名的推广或流氓软件**；支持调用官方卸载程序与打开安装目录；非正常项可**标记信任**（显示为绿色“已信任”，不再计入风险），也能随时取消信任 |
-| **设置** | 深色 / 浅色主题切换（立即生效并记忆）、配置与备份目录查看、版本与权限说明 |
+| **设置** | 深色 / 浅色主题切换（立即生效并记忆）、运行环境自检（PowerShell / 显卡 / 温度传感器 / 权限逐项状态与建议）、配置与备份目录查看、版本与权限说明 |
 
 ## 运行环境
 
 - Windows 10 / 11（x64）
-- Python 3.8+（开发与验证环境为 3.11）
-- 依赖仅 [psutil](https://github.com/giampaolo/psutil)
+- **使用打包好的 `文大师.exe` 时无需安装任何东西**：Python 3.11、psutil、Tcl/Tk 与 `VCRUNTIME140.dll` 均已内嵌（可用 `python -m PyInstaller.utils.cliutils.archive_viewer -l 文大师.exe` 核对）。
+- 源码运行需要 Python 3.8+（开发与验证环境为 3.11），依赖仅 [psutil](https://github.com/giampaolo/psutil)。
+
+### exe 仍然依赖的「系统能力」
+
+这些由 Windows / 驱动自带，缺失时程序不会闪退，而是**降级 + 明确提示**：
+
+| 能力 | 来源 | 缺失影响 | 兜底 |
+| --- | --- | --- | --- |
+| PowerShell | Windows 自带（5.1） | 系统概览、签名校验、体检、.reg 备份不可用 | 启动时弹窗提示；「设置 → 运行环境自检」查看状态 |
+| NVIDIA 驱动（`nvidia-smi`） | 显卡驱动 | 无显卡温度 / 风扇 / 功耗 | 相关指标显示“--”，其余功能正常 |
+| 温度传感器（LHM/OHM） | 可选第三方 | 无精确 CPU 温度 | 回退 ACPI 主板近似值或显示“不可用” |
+| 管理员权限 | 用户授权 | 不能清理系统目录、修复 HKLM | 其余功能正常，操作处提示权限不足 |
+
+「设置」页新增 **运行环境自检** 卡片：逐项列出系统版本、PowerShell、配置目录可写性、管理员权限、显卡监控、CPU 温度传感器，并给出受限项的补救建议。
 
 ### 一键安装（推荐给没有 Python 的电脑）
 
@@ -43,8 +58,9 @@ pip install -r requirements.txt
 
 ## 启动方式
 
-- **推荐**：双击项目根目录的 `启动.bat`。它会先快速检查 Python 与 psutil，缺失时自动转到一键安装，安装完成后直接拉起程序。
-- 或命令行：
+- **给最终用户**：把 `打包.bat` 生成的发布目录整体（或其中的 zip）发给对方，双击 **`文大师.exe`** 即可，无需安装 Python。
+- **本机开发**：双击 `启动.bat`——若仓库根或 `dist\` 下存在 `文大师.exe` 则直接启动它，否则回退源码模式（自动检查 Python 与 psutil，缺失则转一键安装）。
+- 源码调试：
 
 ```bat
 cd src
@@ -55,15 +71,58 @@ python main.py
 
 > **以管理员身份运行**可获得完整能力：清理 `C:\Windows\Temp`、Windows 更新缓存，禁用/修复 `HKLM` 下的服务与注册表项。普通权限下这些操作会提示权限不足，其余功能不受影响。
 
+## 打包为可执行文件
+
+双击 **`打包.bat`**，按提示输入输出目录（直接回车则用默认的 `%USERPROFILE%\Documents\文大师发布`）：
+
+```bat
+打包.bat
+```
+
+打包产物全部落在**输出目录**，仓库内不保留任何二进制（`build/`、`dist/`、`*.spec`、`*.exe` 已在 `.gitignore` 中）：
+
+```
+文大师发布/
+├─ 文大师.exe              # 单文件程序（约 11 MB，内嵌图标与版本信息）
+├─ 使用说明.txt            # 面向普通用户的纯文本上手说明
+├─ 文大师_v1.0.0.zip       # 上面文件的压缩包，可直接发给用户
+└─ assets/                 # app.ico / app.png，便于自建带图标的快捷方式
+```
+
+高级用法（可写进脚本或 CI）：
+
+```bat
+python tools\build_exe.py --out D:\发布        # 指定目录
+python tools\build_exe.py --no-zip             # 不生成 zip
+python tools\build_exe.py --keep-build         # 保留中间构建目录
+```
+
+说明：
+
+- 首次运行自动安装 PyInstaller（失败会切清华镜像），随后以
+  `--onefile --windowed --icon --add-data --paths --version-file` 打包；
+  `--add-data` 使用绝对路径，因此中间目录放在输出目录下的 `.build` 也不会失效。
+- 程序通过 `sys._MEIPASS` 识别解包目录加载图标；配置与备份仍写入 `%LOCALAPPDATA%\文大师`。
+- 单文件首次启动需解包（约 2–3 秒）；exe 未签名，个别环境可能触发 SmartScreen / 杀软误报，选择“仍要运行”即可。
+
 ## 目录结构
 
 ```
 文大师/
-├─ 启动.bat                 # 双击启动（自动检测环境，缺少依赖时转一键安装）
+├─ 启动.bat                 # 优先启动 exe，回退源码模式（自动补依赖）
+├─ 打包.bat                 # 一键打包，可指定输出目录（默认 用户文档\文大师发布）
 ├─ 安装依赖.bat             # 一键检测并安装 Python / psutil
 ├─ requirements.txt
+├─ assets/
+│  ├─ app.ico              # 多尺寸应用图标（16~256，窗口 / 任务栏）
+│  ├─ app.png              # 256px 预览图（README 使用）
+│  └─ png/                 # 各尺寸源图（含侧栏 44px）
 ├─ tools/
-│  └─ setup.ps1            # 依赖检测与安装脚本（winget / 官方安装包 / 镜像回退）
+│  ├─ setup.ps1            # 依赖检测与安装（winget / 官方安装包 / 镜像回退）
+│  ├─ build_exe.py         # 打包脚本：PyInstaller + 说明文件 + zip
+│  ├─ make_icon.ps1        # 用 GDI+ 绘制多尺寸图标 PNG
+│  ├─ build_icon.py        # 合成 assets/app.ico
+│  └─ version_info.txt     # exe 的版本/产品信息（公司、描述、版本号）
 └─ src/
    ├─ main.py               # 入口：DPI 感知、依赖检查、启动主窗口
    ├─ core/                 # 业务逻辑（无 UI 依赖）
@@ -76,6 +135,7 @@ python main.py
    │  ├─ regfix.py          # 注册表修复（先备份后删除/恢复）
    │  ├─ startup.py         # 启动项枚举、影响估算、启停
    │  ├─ apps.py            # 已安装应用枚举、占用匹配、风险评测、卸载
+   │  ├─ envcheck.py        # 运行环境自检（PowerShell / 显卡 / 传感器 / 权限）
    │  ├─ config.py          # 主题等本地配置读写
    │  └─ winutil.py         # PowerShell/注册表/管理员封装与格式化
    └─ ui/
@@ -88,6 +148,17 @@ python main.py
 ## 开发与设计文档
 
 分层架构、运行时模型、关键设计（主题系统、抗锯齿贴图、安全变更模型、风险评估、依赖引导）与扩展指南见 [`document/架构设计.md`](document/架构设计.md)。
+
+### 重新生成图标
+
+图标由脚本绘制（渐变圆角方块 + 白色“文”），改配色或字形后执行：
+
+```bat
+powershell -ExecutionPolicy Bypass -File tools\make_icon.ps1
+python tools\build_icon.py
+```
+
+第一条用 GDI+ 输出 16/24/32/44/48/64/128/256 的 PNG，第二条把标准尺寸打包为 `assets/app.ico`（PNG 压缩条目），程序启动时通过 `iconbitmap(default=...)` 应用到窗口、任务栏与所有对话框，侧栏 Logo 复用 44px 版本。
 
 ## 使用要点
 

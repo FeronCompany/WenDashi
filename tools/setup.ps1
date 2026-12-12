@@ -38,6 +38,12 @@ function Get-PythonCmd {
 $script:Root = Split-Path -Parent $PSScriptRoot
 
 function Start-App($py) {
+    $exe = Join-Path $script:Root '文大师.exe'
+    if (Test-Path $exe) {
+        Start-Process -FilePath $exe
+        Line "已启动 文大师（可执行文件）" 'Green'
+        return
+    }
     $main = Join-Path $script:Root 'src\main.py'
     if (-not (Test-Path $main)) { Line "未找到 src\main.py，跳过启动" 'Yellow'; return }
     if (Get-Command pythonw -ErrorAction SilentlyContinue) {

@@ -1,6 +1,8 @@
 """主窗口：侧边导航 + 页面容器 + 后台任务调度。"""
 import ctypes
+import os
 import queue
+import sys
 import threading
 import tkinter as tk
 
@@ -9,6 +11,19 @@ from core.winutil import is_admin
 
 from . import theme as T
 from .widgets import NavButton, disc_photo
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _assets_dir():
+    """源码运行取仓库 assets/；PyInstaller 单文件运行时取临时解包目录。"""
+    bundled = getattr(sys, "_MEIPASS", None)
+    if bundled:
+        return os.path.join(bundled, "assets")
+    return os.path.join(ROOT, "assets")
+
+
+ASSETS = _assets_dir()
 
 NAV = [
     ("overview", "系统概览", "硬件 / 系统 / 网络"),
@@ -61,6 +76,7 @@ class App(tk.Tk):
         self._center(1260, 830)
         self.minsize(1080, 700)
         self._apply_titlebar()
+        self._set_icon()
         self.admin = is_admin()
         self._build_shell()
         self._build_pages()
@@ -92,6 +108,35 @@ class App(tk.Tk):
                 return
             w = getattr(w, "master", None)
 
+    # ---------- 品牌资源 ----------
+    @staticmethod
+    def _load_png(name):
+        path = os.path.join(ASSETS, "png", name)
+        if not os.path.isfile(path):
+            return None
+        try:
+            return tk.PhotoImage(file=path)
+        except Exception:
+            return None
+
+    def _set_icon(self):
+        """优先使用 assets/app.ico（含 16~256 七个尺寸）作为窗口与任务栏图标。"""
+        ico = os.path.join(ASSETS, "app.ico")
+        if os.path.isfile(ico):
+            try:
+                self.iconbitmap(ico)
+                self.iconbitmap(default=ico)
+                return
+            except Exception:
+                pass
+        img = self._load_png("app_64.png")
+        if img is not None:
+            self._icon = img
+            try:
+                self.iconphoto(True, img)
+            except Exception:
+                pass
+
     # ---------- 基础 ----------
     def _center(self, w, h):
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
@@ -118,8 +163,13 @@ class App(tk.Tk):
         brand.pack(fill="x", padx=18, pady=(22, 18))
         logo = tk.Canvas(brand, width=44, height=44, bg=T.SIDEBAR, highlightthickness=0)
         logo.pack(side="left")
-        logo.create_image(22, 22, image=disc_photo(44, T.ACCENT, T.SIDEBAR))
-        logo.create_text(22, 23, text="文", fill="#FFFFFF", font=T.font(16, "bold"))
+        mark = self._load_png("app_44.png")
+        if mark is not None:
+            self._logo_img = mark
+            logo.create_image(22, 22, image=mark)
+        else:
+            logo.create_image(22, 22, image=disc_photo(44, T.ACCENT, T.SIDEBAR))
+            logo.create_text(22, 23, text="文", fill="#FFFFFF", font=T.font(16, "bold"))
         txt = tk.Frame(brand, bg=T.SIDEBAR)
         txt.pack(side="left", padx=(10, 0))
         tk.Label(txt, text="文大师", bg=T.SIDEBAR, fg=T.TEXT,

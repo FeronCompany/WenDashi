@@ -2,7 +2,7 @@
 import os
 import tkinter as tk
 
-from core import config, regfix
+from core import config, envcheck, regfix
 
 from .. import theme as T
 from ..app import APP_VERSION, Page, page_header
@@ -26,8 +26,13 @@ class SettingsPage(Page):
         root = self.scroll.inner
 
         self._build_theme(root)
+        self._build_env(root)
         self._build_paths(root)
         self._build_about(root)
+
+    def on_show(self):
+        if not getattr(self, "_env_loaded", False):
+            self._load_env()
 
     # ---------- 主题 ----------
     def _build_theme(self, root):
@@ -88,6 +93,68 @@ class SettingsPage(Page):
             return
         self.app.set_theme(key)
 
+    # ---------- 运行环境自检 ----------
+    def _build_env(self, root):
+        card = Card(root, padding=20)
+        card.pack(fill="x", pady=(0, 14))
+        head = tk.Frame(card.body, bg=T.PANEL)
+        head.pack(fill="x")
+        tk.Label(head, text="运行环境自检", bg=T.PANEL, fg=T.TEXT_SUB,
+                 font=T.font(9, "bold")).pack(side="left")
+        self.env_badge = Pill(head, "检测中", T.ACCENT, T.TINT_ACCENT)
+        self.env_badge.pack(side="left", padx=(10, 0))
+        RoundedButton(head, "重新检测", self._load_env, "chip", width=80,
+                      height=26).pack(side="right")
+        tk.Label(card.body, text="可执行文件已内置 Python / psutil / Tk 与 VC 运行库，"
+                                "此处检查的是 Windows 侧能力。",
+                 bg=T.PANEL, fg=T.TEXT_DIM, font=T.font(9), anchor="w",
+                 justify="left").pack(fill="x", pady=(4, 8))
+        self.env_box = tk.Frame(card.body, bg=T.PANEL)
+        self.env_box.pack(fill="x")
+        tk.Label(self.env_box, text="正在检测…", bg=T.PANEL, fg=T.TEXT_DIM,
+                 font=T.font(9)).pack(anchor="w", pady=6)
+
+    def _load_env(self):
+        self._env_loaded = True
+        self.env_badge.set("检测中", T.ACCENT, T.TINT_ACCENT)
+        for w in self.env_box.winfo_children():
+            w.destroy()
+        tk.Label(self.env_box, text="正在检测…", bg=T.PANEL, fg=T.TEXT_DIM,
+                 font=T.font(9)).pack(anchor="w", pady=6)
+        self.app.run_async(lambda: envcheck.collect(deep=True), self._fill_env)
+
+    def _fill_env(self, rows):
+        for w in self.env_box.winfo_children():
+            w.destroy()
+        bad = [r for r in rows if r["status"] == "off"]
+        warn = [r for r in rows if r["status"] == "warn"]
+        if bad:
+            self.env_badge.set(f"{len(bad)} 项不可用", T.RED, T.TINT_RED)
+        elif warn:
+            self.env_badge.set(f"{len(warn)} 项受限", T.AMBER, T.TINT_AMBER)
+        else:
+            self.env_badge.set("全部正常", T.GREEN, T.TINT_GREEN)
+
+        palette = {"ok": (T.GREEN, T.TINT_GREEN),
+                   "warn": (T.AMBER, T.TINT_AMBER),
+                   "off": (T.RED, T.TINT_RED)}
+        for row in rows:
+            color, tint = palette.get(row["status"], (T.TEXT_SUB, T.PANEL_ALT))
+            line = tk.Frame(self.env_box, bg=T.PANEL)
+            line.pack(fill="x", pady=3)
+            Pill(line, envcheck.STATUS_TEXT.get(row["status"], "—"), color, tint).pack(
+                side="left", anchor="n")
+            body = tk.Frame(line, bg=T.PANEL)
+            body.pack(side="left", fill="x", expand=True, padx=(8, 0))
+            tk.Label(body, text=row["label"], bg=T.PANEL, fg=T.TEXT,
+                     font=T.font(9, "bold"), anchor="w").pack(fill="x")
+            tk.Label(body, text=row["detail"], bg=T.PANEL, fg=T.TEXT_SUB, font=T.font(9),
+                     anchor="w", justify="left", wraplength=780).pack(fill="x")
+            if row.get("fix"):
+                tk.Label(body, text="建议：" + row["fix"], bg=T.PANEL, fg=T.TEXT_DIM,
+                         font=T.font(8), anchor="w", justify="left",
+                         wraplength=780).pack(fill="x")
+
     # ---------- 本地数据 ----------
     def _build_paths(self, root):
         card = Card(root, padding=20)
@@ -127,7 +194,7 @@ class SettingsPage(Page):
                  font=T.font(9, "bold")).pack(anchor="w")
         rows = [
             ("版本", f"文大师 v{APP_VERSION} · 本地离线运行"),
-            ("依赖", "Python 3 + psutil + Windows PowerShell"),
+            ("依赖", "exe 已内置 Python 3.11 / psutil / Tk / VC 运行库，仅需系统自带 PowerShell"),
             ("功能", "系统概览 · 磁盘清理 · 性能监控 · 注册表体检 · 启动项 · 应用管理"),
             ("权限", "以管理员身份运行可清理系统目录、修复 HKLM 项"),
         ]

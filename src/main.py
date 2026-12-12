@@ -19,6 +19,15 @@ def enable_dpi():
             pass
 
 
+def set_app_id():
+    """设置 AppUserModelID，让任务栏正确使用应用图标并独立分组。"""
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "WenDashi.SystemManager.1")
+    except Exception:
+        pass
+
+
 def check_deps():
     try:
         import psutil  # noqa: F401
@@ -48,10 +57,32 @@ def check_deps():
         return False
 
 
+def check_runtime():
+    """self-check system capabilities (Python runtime is bundled in the exe)."""
+    try:
+        from core import envcheck
+        issues = envcheck.critical_issues()
+    except Exception:
+        return
+    if not issues:
+        return
+    import tkinter as tk
+    from tkinter import messagebox
+    root = tk.Tk()
+    root.withdraw()
+    detail = "\n\n".join("%s：%s" % (i["label"], i["detail"]) for i in issues)
+    messagebox.showwarning(
+        "运行环境不完整",
+        detail + "\n\n程序仍可使用，但相关功能会降级；\n可在「设置 → 运行环境自检」中查看完整状态。")
+    root.destroy()
+
+
 def main():
     enable_dpi()
+    set_app_id()
     if not check_deps():
         return
+    check_runtime()
     from ui.app import App
     App().mainloop()
 
