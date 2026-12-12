@@ -114,7 +114,7 @@ class MonitorPage(Page):
         head.pack(fill="x")
         tk.Label(head, text="优化建议", bg=T.PANEL, fg=T.TEXT_SUB,
                  font=T.font(9, "bold")).pack(side="left")
-        self.advice_score = Pill(head, "分析中", T.ACCENT, "#152033")
+        self.advice_score = Pill(head, "分析中", T.ACCENT, T.TINT_ACCENT)
         self.advice_score.pack(side="right")
         self.advice_box = tk.Frame(self.advice_card.body, bg=T.PANEL)
         self.advice_box.pack(fill="x", pady=(10, 0))
@@ -318,8 +318,8 @@ class MonitorPage(Page):
             w.destroy()
         color = T.GREEN if score >= 88 else (T.AMBER if score >= 70 else T.RED)
         self.advice_score.set(f"健康度 {score}", color,
-                              "#12251C" if score >= 88 else
-                              ("#2A2113" if score >= 70 else "#2A1519"))
+                              T.TINT_GREEN if score >= 88 else
+                              (T.TINT_AMBER if score >= 70 else T.TINT_RED))
         items = advisor.suggest(snap, self.app_info if hasattr(self, "app_info") else None)
         palette = {"high": T.RED, "medium": T.AMBER, "low": T.ACCENT, "good": T.GREEN}
         for it in items[:4]:

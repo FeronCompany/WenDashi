@@ -52,11 +52,11 @@ class CleanerPage(Page):
 
         right = tk.Frame(s, bg=T.PANEL_ALT)
         right.pack(side="right", anchor="e")
-        self.pill_default = Pill(right, "默认勾选安全项", T.GREEN, "#12251C")
+        self.pill_default = Pill(right, "默认勾选安全项", T.GREEN, T.TINT_GREEN)
         self.pill_default.pack(anchor="e", pady=(0, 6))
         self.pill_admin = Pill(right, "管理员权限" if self.app.admin else "需要管理员权限",
                                T.GREEN if self.app.admin else T.AMBER,
-                               "#12251C" if self.app.admin else "#2A2113")
+                               T.TINT_GREEN if self.app.admin else T.TINT_AMBER)
         self.pill_admin.pack(anchor="e")
 
         # 列表卡
@@ -131,7 +131,7 @@ class CleanerPage(Page):
             tk.Label(top, text=item["name"], bg=T.PANEL, fg=T.TEXT,
                      font=T.font(10, "bold")).pack(side="left")
             if item["risk"] != "safe":
-                Pill(top, "谨慎", T.AMBER, "#2A2113").pack(side="left", padx=(8, 0))
+                Pill(top, "谨慎", T.AMBER, T.TINT_AMBER).pack(side="left", padx=(8, 0))
             tk.Label(row, text=item["desc"], bg=T.PANEL, fg=T.TEXT_DIM, font=T.font(8),
                      anchor="w").grid(row=1, column=1, sticky="w", pady=(2, 0))
             bar = Bar(row, width=110, height=5,

@@ -19,8 +19,10 @@ def round_rect(cv, x1, y1, x2, y2, r, **kw):
 class Card(tk.Frame):
     """圆角卡片容器，body 用于放置内容。"""
 
-    def __init__(self, master, padding=16, radius=14, bg=T.PANEL,
-                 border=T.BORDER, auto=True, **kw):
+    def __init__(self, master, padding=16, radius=14, bg=None,
+                 border=None, auto=True, **kw):
+        bg = bg or T.PANEL
+        border = border or T.BORDER
         master_bg = master.cget("bg") if isinstance(master, (tk.Frame, tk.Tk, tk.Canvas)) else T.BG
         super().__init__(master, bg=master_bg, highlightthickness=0, bd=0, **kw)
         self._pad, self._radius = padding, radius
@@ -59,7 +61,8 @@ class Card(tk.Frame):
 class Pill(tk.Canvas):
     """小标签/徽章。"""
 
-    def __init__(self, master, text="", color=T.ACCENT, tint=None, padx=8, pady=3):
+    def __init__(self, master, text="", color=None, tint=None, padx=8, pady=3):
+        color = color or T.ACCENT
         bg = master.cget("bg") if hasattr(master, "cget") else T.PANEL
         super().__init__(master, bg=bg, highlightthickness=0, bd=0, height=20)
         self._color, self._tint = color, tint or T.PANEL_ALT
@@ -93,18 +96,22 @@ class Pill(tk.Canvas):
 class RoundedButton(tk.Canvas):
     """扁平圆角按钮，支持 primary / ghost / danger 三种风格。"""
 
-    STYLES = {
-        "primary": dict(fill=T.ACCENT, hover=T.ACCENT_DARK, fg="#FFFFFF", outline=""),
-        "ghost": dict(fill=T.PANEL_ALT, hover=T.PANEL_HOVER, fg=T.TEXT, outline=T.BORDER),
-        "chip": dict(fill=T.PANEL, hover=T.PANEL_HOVER, fg=T.TEXT_SUB, outline=T.BORDER),
-        "danger": dict(fill="#3A1B22", hover="#4A222B", fg=T.RED, outline="#5A2730"),
-    }
+    @staticmethod
+    def styles():
+        """按当前主题实时生成配色（切换主题后重建即生效）。"""
+        return {
+            "primary": dict(fill=T.ACCENT, hover=T.ACCENT_DARK, fg="#FFFFFF", outline=""),
+            "ghost": dict(fill=T.PANEL_ALT, hover=T.PANEL_HOVER, fg=T.TEXT, outline=T.BORDER),
+            "chip": dict(fill=T.PANEL, hover=T.PANEL_HOVER, fg=T.TEXT_SUB, outline=T.BORDER),
+            "danger": dict(fill=T.TINT_RED, hover=T.PANEL_HOVER, fg=T.RED, outline=T.RED),
+        }
 
     def __init__(self, master, text, command=None, style="primary", width=112, height=34, radius=9):
         bg = master.cget("bg") if hasattr(master, "cget") else T.PANEL
         super().__init__(master, width=width, height=height, bg=bg,
                          highlightthickness=0, bd=0, cursor="hand2")
-        self._st = dict(self.STYLES.get(style, self.STYLES["primary"]))
+        defs = self.styles()
+        self._st = dict(defs.get(style, defs["primary"]))
         self._text, self._command = text, command
         self._bw, self._bh, self._br = width, height, radius
         self._enabled = True
@@ -129,7 +136,8 @@ class RoundedButton(tk.Canvas):
         self.itemconfigure(self._label, text=text)
 
     def set_style(self, style):
-        self._st = dict(self.STYLES.get(style, self.STYLES["primary"]))
+        defs = self.styles()
+        self._st = dict(defs.get(style, defs["primary"]))
         self.itemconfigure(self._shape, fill=self._st["fill"],
                            outline=self._st["outline"] or self._st["fill"])
         self.itemconfigure(self._label, fill=self._st["fg"])
@@ -233,8 +241,9 @@ def _ppm_photo(data, size):
             pass
 
 
-def ring_photo(size, thickness, pct, color, bg, track=T.BORDER_SOFT):
+def ring_photo(size, thickness, pct, color, bg, track=None):
     """生成带抗锯齿的环形图（背景色直接烘焙，无需透明通道）。"""
+    track = track or T.BORDER_SOFT
     q = int(round(max(0.0, min(100.0, pct)) / 2.0)) * 2
     key = (size, thickness, q, color, bg, track)
     img = _IMG_CACHE.get(key)
@@ -271,7 +280,8 @@ def ring_photo(size, thickness, pct, color, bg, track=T.BORDER_SOFT):
 class Gauge(tk.Canvas):
     """环形仪表（抗锯齿贴图绘制，中心显示数值与单位）。"""
 
-    def __init__(self, master, size=118, color=T.ACCENT, unit="%", thickness=9):
+    def __init__(self, master, size=118, color=None, unit="%", thickness=9):
+        color = color or T.ACCENT
         bg = master.cget("bg") if hasattr(master, "cget") else T.PANEL
         super().__init__(master, width=size, height=size, bg=bg, highlightthickness=0, bd=0)
         self._s, self._th = size, thickness
@@ -305,7 +315,8 @@ def disc_photo(size, color, bg):
 class Sparkline(tk.Canvas):
     """多序列走势图。"""
 
-    def __init__(self, master, series=((T.ACCENT, "CPU"),), height=110, max_points=60):
+    def __init__(self, master, series=None, height=110, max_points=60):
+        series = series or ((T.ACCENT, "CPU"),)
         bg = master.cget("bg") if hasattr(master, "cget") else T.PANEL
         super().__init__(master, height=height, bg=bg, highlightthickness=0, bd=0)
         self._series = [dict(color=c, name=n, data=[]) for c, n in series]
@@ -389,7 +400,8 @@ class CheckBox(tk.Frame):
 class ScrollFrame(tk.Frame):
     """带滚轮的滚动区域。"""
 
-    def __init__(self, master, bg=T.BG):
+    def __init__(self, master, bg=None):
+        bg = bg or T.BG
         super().__init__(master, bg=bg)
         self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0)
         self.scroll = tk.Scrollbar(self, orient="vertical", command=self.canvas.yview,
@@ -415,7 +427,8 @@ class ScrollFrame(tk.Frame):
 class Bar(tk.Canvas):
     """细长圆角进度条。"""
 
-    def __init__(self, master, width=140, height=6, color=T.ACCENT, auto=True, invert=False):
+    def __init__(self, master, width=140, height=6, color=None, auto=True, invert=False):
+        color = color or T.ACCENT
         bg = master.cget("bg") if hasattr(master, "cget") else T.PANEL
         super().__init__(master, width=width, height=height, bg=bg, highlightthickness=0, bd=0)
         self._cw, self._ch = width, height
@@ -471,8 +484,8 @@ class KVRow(tk.Frame):
             self.val.configure(fg=color)
 
 
-def hline(master, color=T.BORDER_SOFT):
-    f = tk.Frame(master, bg=color, height=1)
+def hline(master, color=None):
+    f = tk.Frame(master, bg=color or T.BORDER_SOFT, height=1)
     return f
 
 

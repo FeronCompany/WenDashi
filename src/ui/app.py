@@ -4,6 +4,7 @@ import queue
 import threading
 import tkinter as tk
 
+from core import config
 from core.winutil import is_admin
 
 from . import theme as T
@@ -14,6 +15,8 @@ NAV = [
     ("clean", "磁盘清理", "垃圾扫描与释放"),
     ("monitor", "性能监控", "温度 / 占用 / 建议"),
     ("registry", "注册表体检", "篡改与自启动"),
+    ("startup", "启动项", "自启与启动影响"),
+    ("settings", "设置", "主题与本地数据"),
 ]
 
 APP_VERSION = "1.0.0"
@@ -50,18 +53,21 @@ class App(tk.Tk):
         super().__init__()
         self.withdraw()
         self.report_callback_exception = self._on_tk_error
+        self.cfg = config.load()
+        T.apply(self.cfg.get("theme", "dark"))
         self.title("文大师 · Windows 系统管家")
         self.configure(bg=T.BG)
         self._center(1260, 830)
         self.minsize(1080, 700)
-        self._dark_titlebar()
+        self._apply_titlebar()
         self.admin = is_admin()
         self._build_shell()
         self._build_pages()
         self._queue = queue.Queue()
         self._closing = False
         self._pump()
-        self.show_page("overview")
+        start = self.cfg.get("last_page") or "overview"
+        self.show_page(start if start in self.pages else "overview")
         self.deiconify()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.bind_all("<MouseWheel>", self._on_wheel)
@@ -91,11 +97,11 @@ class App(tk.Tk):
         x, y = max(0, (sw - w) // 2), max(0, (sh - h) // 2 - 20)
         self.geometry(f"{w}x{h}+{x}+{y}")
 
-    def _dark_titlebar(self):
+    def _apply_titlebar(self):
         try:
             self.update_idletasks()
             hwnd = ctypes.windll.user32.GetParent(self.winfo_id())
-            val = ctypes.c_int(1)
+            val = ctypes.c_int(1 if T.is_dark() else 0)
             for attr in (20, 19):
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(
                     hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
@@ -151,11 +157,14 @@ class App(tk.Tk):
         from .pages.monitor import MonitorPage
         from .pages.overview import OverviewPage
         from .pages.registry import RegistryPage
+        from .pages.settings import SettingsPage
+        from .pages.startup import StartupPage
 
         self.container = tk.Frame(self.content, bg=T.BG)
         self.container.pack(fill="both", expand=True)
         self.pages = {}
-        for cls in (OverviewPage, CleanerPage, MonitorPage, RegistryPage):
+        for cls in (OverviewPage, CleanerPage, MonitorPage, RegistryPage, StartupPage,
+                    SettingsPage):
             page = cls(self.container, self)
             self.pages[cls.key] = page
         self.current = None
@@ -171,7 +180,33 @@ class App(tk.Tk):
         self.current = key
         for k, btn in self._nav.items():
             btn.set_active(k == key)
+        config.save({"last_page": key})
         page.on_show()
+
+    # ---------- 主题 ----------
+    def set_theme(self, name):
+        name = T.apply(name)
+        config.save({"theme": name})
+        self.cfg = config.load()
+        self._reload_ui()
+        self.set_status(f"已切换到 {T.LABELS.get(name, name)} 主题")
+
+    def _reload_ui(self):
+        current = self.current or "overview"
+        for page in list(self.pages.values()):
+            try:
+                page.on_hide()
+            except Exception:
+                pass
+        self.pages = {}
+        self.current = None
+        for w in self.winfo_children():
+            w.destroy()
+        self.configure(bg=T.BG)
+        self._apply_titlebar()
+        self._build_shell()
+        self._build_pages()
+        self.show_page(current if current in self.pages else "overview")
 
     def _on_tk_error(self, exc, val, tb):
         """把界面回调异常显示到状态栏，避免 pythonw 下静默失败。"""
@@ -222,8 +257,13 @@ class App(tk.Tk):
                 on_error(result)
             else:
                 self.set_status(f"操作失败：{result}")
-        elif on_done:
-            on_done(result)
+            return
+        if on_done is None:
+            return
+        owner = getattr(on_done, "__self__", None)
+        if owner is not None and hasattr(owner, "winfo_exists") and not owner.winfo_exists():
+            return  # 页面已被重建（如切换主题），丢弃过期回调
+        on_done(result)
 
     def _on_close(self):
         self._closing = True

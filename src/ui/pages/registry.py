@@ -11,8 +11,17 @@ from ..app import Page, page_header
 from ..widgets import Bar, Card, Gauge, Pill, RoundedButton, ScrollFrame
 
 LEVEL_TEXT = {"high": "高危", "medium": "可疑", "low": "关注", "safe": "正常"}
-LEVEL_COLOR = {"high": T.RED, "medium": T.AMBER, "low": T.ACCENT, "safe": T.GREEN}
-LEVEL_TINT = {"high": "#2A1519", "medium": "#2A2113", "low": "#141E2E", "safe": "#12251C"}
+
+
+def level_color(sev):
+    """按当前主题取色调（不可在模块级缓存，切换主题后需重新取值）。"""
+    return T.SEVERITY.get(sev, (T.ACCENT, T.TINT_ACCENT))[0]
+
+
+def level_tint(sev):
+    return T.SEVERITY.get(sev, (T.ACCENT, T.TINT_ACCENT))[1]
+
+
 FILTERS = [("all", "全部"), ("high", "高危"), ("medium", "可疑"), ("low", "关注"),
            ("safe", "正常")]
 
@@ -63,13 +72,13 @@ class RegistryPage(Page):
         self.desc_lbl.pack(anchor="w", pady=(4, 10))
         self.counts = tk.Frame(info, bg=T.PANEL_ALT)
         self.counts.pack(anchor="w")
-        self.pill_high = Pill(self.counts, "高危 0", T.RED, "#2A1519")
+        self.pill_high = Pill(self.counts, "高危 0", T.RED, T.TINT_RED)
         self.pill_high.pack(side="left", padx=(0, 8))
-        self.pill_med = Pill(self.counts, "可疑 0", T.AMBER, "#2A2113")
+        self.pill_med = Pill(self.counts, "可疑 0", T.AMBER, T.TINT_AMBER)
         self.pill_med.pack(side="left", padx=(0, 8))
-        self.pill_low = Pill(self.counts, "关注 0", T.ACCENT, "#141E2E")
+        self.pill_low = Pill(self.counts, "关注 0", T.ACCENT, T.TINT_ACCENT)
         self.pill_low.pack(side="left", padx=(0, 8))
-        self.pill_safe = Pill(self.counts, "正常 0", T.GREEN, "#12251C")
+        self.pill_safe = Pill(self.counts, "正常 0", T.GREEN, T.TINT_GREEN)
         self.pill_safe.pack(side="left")
 
         self.progress_box = tk.Frame(info, bg=T.PANEL_ALT)
@@ -184,7 +193,7 @@ class RegistryPage(Page):
 
     def _render_item(self, f, last=False):
         sev = f["severity"]
-        color = LEVEL_COLOR[sev]
+        color = level_color(sev)
         wrap = tk.Frame(self.list_box, bg=T.PANEL)
         wrap.pack(fill="x", pady=(0 if last else 0, 0))
         bullet = tk.Canvas(wrap, width=4, height=30, bg=T.PANEL, highlightthickness=0)
@@ -195,7 +204,7 @@ class RegistryPage(Page):
 
         head = tk.Frame(body, bg=T.PANEL)
         head.pack(fill="x")
-        Pill(head, LEVEL_TEXT[sev], color, LEVEL_TINT[sev]).pack(side="left")
+        Pill(head, LEVEL_TEXT.get(sev, sev), color, level_tint(sev)).pack(side="left")
         tk.Label(head, text=f["title"], bg=T.PANEL, fg=T.TEXT, font=T.font(10, "bold"),
                  anchor="w").pack(side="left", padx=(8, 0))
         tk.Label(head, text=f"· {f['category']}", bg=T.PANEL, fg=T.TEXT_DIM,

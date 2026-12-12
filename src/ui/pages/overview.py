@@ -47,13 +47,13 @@ class OverviewPage(Page):
         self._build_net(grid, 2, 1)
 
     def _build_hero(self, root):
-        hero = Card(root, padding=20, bg=T.PANEL_ALT, border=T.BORDER)
-        hero.pack(fill="x", pady=(0, 14))
+        hero = Card(root, padding=18, bg=T.PANEL_ALT, border=T.BORDER)
+        hero.pack(fill="x", pady=(0, 10))
         b = hero.body
         left = tk.Frame(b, bg=T.PANEL_ALT)
         left.pack(side="left", fill="both", expand=True)
         self.hero_host = tk.Label(left, text="正在读取系统信息…", bg=T.PANEL_ALT, fg=T.TEXT,
-                                  font=T.font(19, "bold"), anchor="w")
+                                  font=T.font(18, "bold"), anchor="w")
         self.hero_host.pack(anchor="w")
         self.hero_os = tk.Label(left, text="", bg=T.PANEL_ALT, fg=T.TEXT_SUB, font=T.font(9),
                                 anchor="w")
@@ -77,9 +77,9 @@ class OverviewPage(Page):
         return val
 
     def _card(self, grid, r, c, title, hint=""):
-        card = Card(grid, padding=18)
+        card = Card(grid, padding=16)
         card.grid(row=r, column=c, sticky="nsew", padx=(0 if c == 0 else 8, 0 if c == 1 else 8),
-                  pady=(0, 14))
+                  pady=(0, 10))
         head = tk.Frame(card.body, bg=T.PANEL)
         head.pack(fill="x")
         tk.Label(head, text=title, bg=T.PANEL, fg=T.TEXT_SUB,
@@ -92,7 +92,7 @@ class OverviewPage(Page):
 
     def _row(self, parent, name, label, wrap=230):
         row = KVRow(parent, name, "--", wrap=wrap)
-        row.pack(fill="x", pady=3)
+        row.pack(fill="x", pady=2)
         self._rows[label] = row
         return row
 
@@ -170,9 +170,9 @@ class OverviewPage(Page):
             text=f"{os_['caption']} {os_['edition']} · {os_['display']} · 版本 {os_['build']}")
         for w in self.hero_chips.winfo_children():
             w.destroy()
-        chips = [(os_["arch"], T.ACCENT, "#152033"),
-                 (f"安装于 {os_['install_date']}", T.CYAN, "#12252A"),
-                 (d["system"]["type"] or "x64", T.PURPLE, "#1E1A2E")]
+        chips = [(os_["arch"], T.ACCENT, T.TINT_ACCENT),
+                 (f"安装于 {os_['install_date']}", T.CYAN, T.TINT_CYAN),
+                 (d["system"]["type"] or "x64", T.PURPLE, T.TINT_PURPLE)]
         for text, color, tint in chips:
             Pill(self.hero_chips, text, color, tint).pack(side="left", padx=(0, 8))
 
